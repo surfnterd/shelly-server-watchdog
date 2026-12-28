@@ -1,0 +1,23 @@
+name: tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plug-script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --test test/watchdog.test.js
+      - run: shellcheck install.sh server/heartbeat.sh test/install-test.sh
+  installer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo CI=true test/install-test.sh
+      - if: failure()
+        run: cat /tmp/install.log

@@ -1,5 +1,7 @@
 # shelly-server-watchdog
 
+[![tests](https://github.com/surfnterd/shelly-server-watchdog/actions/workflows/test.yml/badge.svg)](https://github.com/surfnterd/shelly-server-watchdog/actions/workflows/test.yml)
+
 Your home server hangs while you are out. Nothing answers, and the only cure is to pull the plug and put it back. This makes a Shelly smart plug do that by itself: no cloud, no phone, no second computer.
 
 I built it for my own server and NAS, and it has run on both since July 2026. That month the server froze solid on three different nights around 3 am. Each time the plug noticed and cut the power, and about 16 minutes after the freeze the server was running again. Nobody touched it.
@@ -14,6 +16,28 @@ A small script runs on the plug itself and watches two signals:
 | Health page, every minute | plug → server | a hang, or just a crashed web process |
 
 It only cuts the power when **both** have been silent for 15 minutes. If one goes quiet, that is a broken part and not a dead server, so it leaves the power alone.
+
+```mermaid
+%%{init: {"sequence": {"mirrorActors": false}}}%%
+sequenceDiagram
+    participant S as Server
+    participant P as Shelly plug
+    Note over S,P: All well
+    S->>P: heartbeat, every minute
+    P->>S: health page? every minute
+    S-->>P: alive
+    Note over S,P: One signal stops
+    S--xP: no heartbeat
+    P->>S: health page?
+    S-->>P: alive
+    Note over P: power stays on
+    Note over S,P: The server hangs
+    S--xP: no heartbeat
+    P-xS: health page? no answer
+    Note over P: both silent for 15 minutes
+    P->>S: power off, 10 seconds, power on
+    Note over S: boots
+```
 
 It doesn't use ping. A kernel can go on answering ping when no program gets to run any more, which is exactly the hang you want to catch.
 
@@ -126,7 +150,8 @@ Nothing checks the two signals for you here, so look at `/run/shelly-watchdog.st
 
 - The plug script is, apart from its comments, the one running on my own plugs. The July rescues were by a slightly older version of it.
 - `test/watchdog.test.js` runs that script against a simulated plug and clock: `node --test test/watchdog.test.js`.
-- The installer is a tidied-up version of my own setup. I tested it on Debian 13 against a pretend plug (`test/fake_plug.py`), **not yet on a real one**, so do the lamp rehearsal. If something is off, please open an issue.
+- `test/install-test.sh` runs the real installer against a pretend plug (`test/fake_plug.py`), including a wrong password, a blocked firewall and a plug that can't be reached. It installs services, so it only runs on a throwaway machine. GitHub runs it on Ubuntu after every change, and I ran it on Debian 13.
+- The installer is a tidied-up version of my own setup and has **not yet been run against a real plug**, so do the lamp rehearsal. If something is off, please open an issue.
 
 ## Something else you may want
 
