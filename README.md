@@ -133,8 +133,9 @@ Add these three, with your own addresses and that id:
 
 - post-init command, timeout 300:
   ```sh
-  systemd-run --unit=watchdog-health -p Restart=always /mnt/tank/watchdog/box-health.py; NETRC=/mnt/tank/watchdog/netrc /mnt/tank/watchdog/plug-ctl.py arm
+  systemd-run --unit=watchdog-health -p Restart=always /mnt/tank/watchdog/box-health.py; systemd-run --unit=watchdog-arm -p Restart=on-failure -p RestartSec=60 --setenv=NETRC=/mnt/tank/watchdog/netrc /mnt/tank/watchdog/plug-ctl.py arm
   ```
+  The second part keeps trying if your router starts slower than the NAS.
 - shutdown command:
   ```sh
   NETRC=/mnt/tank/watchdog/netrc /mnt/tank/watchdog/plug-ctl.py disarm
